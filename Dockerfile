@@ -41,7 +41,7 @@ RUN CGO_ENABLED=1 go build -ldflags '-s -w -extldflags "-static"' -tags osusergo
 
 # --- Stage 3: FFmpeg Builder ---
 # Compile FFmpeg with the SVT-AV1, VP9 and x264 encoders the app uses
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:2e22ccbdda930c47e6b315a6a41a7480c595fc0a0ddfadda0fad58b1edb86e54 AS ffmpeg
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd AS ffmpeg
 
 RUN apk add --no-cache \
         build-base \
@@ -58,7 +58,7 @@ COPY scripts/build-ffmpeg.sh /usr/local/bin/build-ffmpeg.sh
 RUN sh /usr/local/bin/build-ffmpeg.sh /opt/ffmpeg
 
 # --- Stage 4: Runtime Image ---
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:2e22ccbdda930c47e6b315a6a41a7480c595fc0a0ddfadda0fad58b1edb86e54 AS runtime
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd AS runtime
 
 # Install runtime packages and the shared codec libraries FFmpeg links against
 # ca-certificates is necessary for HTTPS connections (even with InsecureSkipVerify: true)
