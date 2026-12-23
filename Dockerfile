@@ -1,5 +1,5 @@
 # --- Stage 1: Test Runner ---
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/go:latest-dev@sha256:c75e6da1ce35c786d6f98f378403065e89d756434ed3d770a76b8d770e313de5 AS tester
+FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/go:latest-dev@sha256:bacc08c1cdb575bcaf50b99401e6d1dd38dc7f2e164780f42b6dfdd755c292f4 AS tester
 
 # Go modules come from Chainguard Libraries for Go. Pass a .netrc holding a
 # short-lived token as the "netrc" build secret (see DEVGUIDE.md). Without
@@ -24,7 +24,7 @@ RUN go test -v ./...
 # --- Stage 2: Builder ---
 # Built natively for each target platform: the binary links SQLite via cgo,
 # which cannot cross-compile without a cross toolchain.
-FROM cgr.dev/chainguard/go:latest-dev@sha256:c75e6da1ce35c786d6f98f378403065e89d756434ed3d770a76b8d770e313de5 AS builder
+FROM cgr.dev/chainguard/go:latest-dev@sha256:bacc08c1cdb575bcaf50b99401e6d1dd38dc7f2e164780f42b6dfdd755c292f4 AS builder
 
 # Reuse the module cache the tester stage downloaded; no network needed
 ENV GOMODCACHE=/go/pkg/mod \
@@ -41,7 +41,7 @@ RUN CGO_ENABLED=1 go build -ldflags '-s -w -extldflags "-static"' -tags osusergo
 
 # --- Stage 3: FFmpeg Builder ---
 # Compile FFmpeg with the SVT-AV1, VP9 and x264 encoders the app uses
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200 AS ffmpeg
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS ffmpeg
 
 RUN apk add --no-cache \
         build-base \
@@ -58,7 +58,7 @@ COPY scripts/build-ffmpeg.sh /usr/local/bin/build-ffmpeg.sh
 RUN sh /usr/local/bin/build-ffmpeg.sh /opt/ffmpeg
 
 # --- Stage 4: Runtime Image ---
-FROM cgr.dev/chainguard/wolfi-base:latest@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200 AS runtime
+FROM cgr.dev/chainguard/wolfi-base:latest@sha256:0832f44406b8c9adac5783a829e2cae1daa7a7f32f56e61135f13151995385fc AS runtime
 
 # Install runtime packages and the shared codec libraries FFmpeg links against
 # ca-certificates is necessary for HTTPS connections (even with InsecureSkipVerify: true)
@@ -107,7 +107,7 @@ ENTRYPOINT ["/usr/bin/dumb-init", "--", "/usr/local/bin/unifi-time-machine"]
 # --- Stage 5: Vulnerability Scan ---
 # Scan the runtime filesystem with Grype; the build fails on findings at or
 # above GRYPE_FAIL_ON (negligible, low, medium, high, critical).
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/grype:latest@sha256:7f3f241dd5ee747777de5be9c612234184d8eb24061915e789178d226eea1a4c AS scan
+FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/grype:latest@sha256:6db3cf53204460bd367e91990eadf48971ea3fcdfe8f8554589176c2b6ff1a92 AS scan
 
 ARG GRYPE_FAIL_ON=critical
 ENV GRYPE_FAIL_ON_SEVERITY=${GRYPE_FAIL_ON} \
