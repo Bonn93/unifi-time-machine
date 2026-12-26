@@ -1,5 +1,5 @@
 # --- Stage 1: Test Runner ---
-FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/go:latest-dev@sha256:bacc08c1cdb575bcaf50b99401e6d1dd38dc7f2e164780f42b6dfdd755c292f4 AS tester
+FROM --platform=$BUILDPLATFORM cgr.dev/chainguard/go:latest-dev@sha256:c7139c28eaa31c9234d5b99901d2ad2f625d02a977b40e1035963bbf46004d09 AS tester
 
 # Go modules come from Chainguard Libraries for Go. Pass a .netrc holding a
 # short-lived token as the "netrc" build secret (see DEVGUIDE.md). Without
@@ -24,7 +24,7 @@ RUN go test -v ./...
 # --- Stage 2: Builder ---
 # Built natively for each target platform: the binary links SQLite via cgo,
 # which cannot cross-compile without a cross toolchain.
-FROM cgr.dev/chainguard/go:latest-dev@sha256:bacc08c1cdb575bcaf50b99401e6d1dd38dc7f2e164780f42b6dfdd755c292f4 AS builder
+FROM cgr.dev/chainguard/go:latest-dev@sha256:c7139c28eaa31c9234d5b99901d2ad2f625d02a977b40e1035963bbf46004d09 AS builder
 
 # Reuse the module cache the tester stage downloaded; no network needed
 ENV GOMODCACHE=/go/pkg/mod \
