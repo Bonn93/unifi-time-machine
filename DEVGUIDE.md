@@ -116,6 +116,8 @@ Renovate keeps everything current. It updates Go modules (after the 1-day cooldo
 - On each pull request, reported as **Chainguard Checks (presubmit)**. `main` requires it before a merge.
 - On `main` after a merge, reported on the commit as **Chainguard Checks (postsubmit)**.
 
+The Go checks pull modules from Chainguard Libraries, like the image build, through the `go-libraries` workload identity in `.chainguard/ci/identities.yaml`. It maps to the `checks-unifi-time-machine-go` Chainguard identity, which may only pull Go libraries and trusts only this repository's checks. Pull requests from the maintainer, Renovate, and digestabot get it straight away; anyone else's waits for a maintainer's approval. A module that Libraries still withholds (cooldown, or a pending malware scan) fails the pull request with `403`; rerun the checks once it is released.
+
 GitHub Actions publishes only what the postsubmit run passed. `main.yml` starts from that check's result and pushes `mbern/unifi-time-machine:<sha>` for the commit it passed on. `release.yml` refuses to release a commit without it.
 
 ### Automatic merges
