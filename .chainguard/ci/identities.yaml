@@ -1,0 +1,37 @@
+version: 1
+# Who gets a workload identity on a pull request without an approval. Anyone
+# else's pull request waits until a maintainer approves its latest commit.
+# Runs on main after a merge always get it.
+trust:
+  groups:
+    maintainers:
+      github:
+        user: {Bonn93: 6925963}
+    bots:
+      github:
+        app: {renovate: 29139614, github-actions: 41898282}
+  subrings:
+    trusted:
+      authors: [maintainers, bots]
+  github_token: 1.trusted
+identities:
+  go-libraries:
+    description: Pull Go modules from Chainguard Libraries, as the image build does.
+    ring: 1.trusted
+    checks:
+      - ci.checks.vet
+      - ci.checks.test
+      - ci.checks.build
+    audiences: [issuer.enforce.dev]
+    chainguard:
+      libraries.cgr.dev:
+        # checks-unifi-time-machine-go: libraries.go.pull on max.bern, trusting
+        # only this repository's go-libraries identity
+        identity: bdabb6e199bd201d825ee8ab78ab0c9b481ac2f4/bf14c3226037f7bc
+        exchange_audience: issuer.enforce.dev
+        scopes: [bdabb6e199bd201d825ee8ab78ab0c9b481ac2f4]
+    allow:
+      - run: presubmit
+        target_ref: refs/heads/main
+      - run: postsubmit
+        ref: refs/heads/main
