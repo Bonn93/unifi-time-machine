@@ -109,13 +109,37 @@ Don't reference these actions by tag or `@main`: Chainguard moves tags when it r
 
 Renovate keeps everything current. It updates Go modules (after the 1-day cooldown) and GitHub Actions, pins any action given by tag to its SHA, and groups Chainguard Actions updates, including re-hardened builds of the same version, into one PR. Chainguard image digests in the `Dockerfile` are updated by digestabot (`.github/workflows/digestabot.yml`).
 
+### Checks gate every build
+
+[Chainguard Checks](https://www.chainguard.dev/docs/chainguard/checks/overview/) runs the checks in `.chainguard/ci.yaml`: `go vet`, `go test`, the static `go build`, and a full FFmpeg build with `scripts/build-ffmpeg.sh`, the script the `Dockerfile` uses. They run twice:
+
+- On each pull request, reported as **Chainguard Checks (presubmit)**. `main` requires it before a merge.
+- On `main` after a merge, reported on the commit as **Chainguard Checks (postsubmit)**.
+
+GitHub Actions publishes only what the postsubmit run passed. `main.yml` starts from that check's result and pushes `mbern/unifi-time-machine:<sha>` for the commit it passed on. `release.yml` refuses to release a commit without it.
+
+### Automatic merges
+
+Dependency pull requests merge themselves once the checks pass:
+
+- Renovate merges minor, patch, and digest updates (`automerge` in `renovate.json`). Major updates wait for a review.
+- The digestabot workflow turns on GitHub auto-merge for its pull request.
+
+Both rely on two repository settings: **Allow auto-merge**, and **Chainguard Checks (presubmit)** as a required status check on `main`.
+
 ---
 
 ## Releasing
 
-1. Merge to `main`
-2. Tag the commit: `git tag v1.2.3 && git push origin v1.2.3`
-3. Run `bash build.sh v1.2.3` to build and push the versioned + dated tags
+`release.yml` builds and pushes `mbern/unifi-time-machine:<version>` and `:latest`, then publishes the GitHub release with GoReleaser. It only releases a commit on `main` where **Chainguard Checks (postsubmit)** passed.
+
+- **Every two weeks**, it releases the next patch version (`v0.0.7` → `v0.0.8`) from the latest commit on `main`, so the image picks up the dependency and base image updates merged since. It runs each Monday at 02:00 UTC and skips the week if the last release is under 13 days old.
+- **On demand**, run the workflow by hand for the next patch version now: `gh workflow run release.yml`.
+- **For a minor or major version**, push the tag yourself once the postsubmit check has passed on the commit: `git tag v1.2.3 && git push origin v1.2.3`.
+
+The workflow tags a scheduled or manual release only after the image is pushed, so a failed build leaves no tag behind.
+
+To build and push from your own machine instead, run `bash build.sh v1.2.3`.
 
 ---
 
