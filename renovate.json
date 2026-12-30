@@ -6,6 +6,11 @@
   ],
   "packageRules": [
     {
+      "description": "Merge everything except major updates once the pull request's checks pass (Chainguard Checks presubmit); majors wait for a review",
+      "matchUpdateTypes": ["minor", "patch", "pin", "pinDigest", "digest"],
+      "automerge": true
+    },
+    {
       "description": "Chainguard image digests are updated by digestabot",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["cgr.dev/chainguard/**"],

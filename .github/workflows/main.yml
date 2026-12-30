@@ -1,19 +1,36 @@
 name: Main Branch Build
 
+# Chainguard Checks gates this build. After a merge to main it runs the
+# postsubmit checks in .chainguard/ci.yaml (vet, test, build, full FFmpeg
+# build) and reports "Chainguard Checks (postsubmit)" on the commit. This
+# workflow builds and pushes the image for that commit only once that check
+# passes. Every other completed check starts a run that is skipped.
 on:
-  push:
-    branches:
-      - main
+  check_run:
+    types: [completed]
+  workflow_dispatch: # build main's latest commit by hand, without waiting for the check
+
+permissions: {}
 
 jobs:
   build:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.check_run.name == 'Chainguard Checks (postsubmit)' &&
+      github.event.check_run.app.slug == 'chainguard' &&
+      github.event.check_run.conclusion == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
       id-token: write # to assume the Chainguard identity
+    env:
+      # The commit the check passed on; check_run events otherwise run at main's latest commit
+      BUILD_SHA: ${{ github.event.check_run.head_sha || github.sha }}
     steps:
       - name: Checkout
         uses: chainguard-actions/actions-checkout@37298d8de412b35988dd165ffae45f45b329d365 # v7.0.1
+        with:
+          ref: ${{ env.BUILD_SHA }}
 
       - name: Set up chainctl
         uses: chainguard-dev/setup-chainctl@bfe7503a12660737d9d66d02d2610a399d804316 # v0.6.0
@@ -49,4 +66,4 @@ jobs:
           secret-files: |
             netrc=${{ runner.temp }}/netrc
           tags: |
-            mbern/unifi-time-machine:${{ github.sha }}
+            mbern/unifi-time-machine:${{ env.BUILD_SHA }}
